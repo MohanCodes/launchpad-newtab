@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Launchpad New Tab",
+  "version": "1.0",
+  "description": "A minimal keyboard-driven new tab page with customizable shortcuts",
+  "chrome_url_overrides": {
+    "newtab": "launchpad.html"
+  },
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  }
+}

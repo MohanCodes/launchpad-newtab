@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Launchpad</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0f0f0f;
+    color: #e0e0e0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #clock { font-size: 5rem; font-weight: 200; letter-spacing: 0.05em; color: #ffffff; margin-bottom: 0.25rem; }
+  #date { font-size: 1.1rem; color: #888; margin-bottom: 2.5rem; font-weight: 300; }
+
+  #input-area { position: relative; width: 520px; max-width: 90vw; }
+
+  #mode-badge {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    background: #2a2a2a; color: #aaa; font-size: 0.75rem; padding: 2px 8px;
+    border-radius: 4px; display: none; font-family: monospace; pointer-events: none; z-index: 2;
+  }
+
+  #search-input {
+    width: 100%; padding: 14px 18px; font-size: 1rem; border: 1px solid #2a2a2a;
+    border-radius: 12px; background: #1a1a1a; color: #e0e0e0; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #search-input:focus { border-color: #444; box-shadow: 0 0 0 3px rgba(255,255,255,0.04); }
+  #search-input.has-badge { padding-left: 60px; }
+
+  #status { margin-top: 12px; font-size: 0.85rem; color: #555; height: 1.2em; text-align: center; transition: color 0.2s; }
+
+  #shortcut-list {
+    position: fixed; bottom: 24px; display: flex; gap: 18px; flex-wrap: wrap;
+    justify-content: center; max-width: 90vw;
+  }
+  .sc-chip {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px;
+    padding: 6px 14px; font-size: 0.8rem; color: #777; display: flex; align-items: center; gap: 6px;
+  }
+  .sc-chip kbd {
+    background: #2a2a2a; padding: 1px 6px; border-radius: 4px;
+    font-family: monospace; color: #bbb; font-size: 0.8rem;
+  }
+
+  #settings-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  #settings-overlay.open { display: flex; }
+
+  #settings-panel {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 16px;
+    padding: 28px 32px; width: 640px; max-width: 92vw; max-height: 80vh; overflow-y: auto;
+  }
+  #settings-panel h2 { font-size: 1.2rem; font-weight: 500; margin-bottom: 18px; color: #fff; }
+
+  .setting-card {
+    background: #141414; border: 1px solid #2a2a2a; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 10px; position: relative;
+  }
+  .setting-card .row-top { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .setting-card .row-bottom { display: flex; gap: 8px; align-items: center; }
+
+  .setting-card input, .setting-card select {
+    padding: 8px 10px; border: 1px solid #2a2a2a; border-radius: 8px;
+    background: #0f0f0f; color: #e0e0e0; font-size: 0.85rem; outline: none;
+  }
+  .setting-card input:focus, .setting-card select:focus { border-color: #444; }
+
+  .setting-card .key-input { width: 48px; text-align: center; font-family: monospace; font-size: 1rem; }
+  .setting-card .sub-input { width: 42px; text-align: center; font-family: monospace; }
+  .setting-card .label-input { width: 130px; }
+  .setting-card .url-input { flex: 1; min-width: 0; }
+  .setting-card select { min-width: 80px; }
+
+  .field-label { font-size: 0.65rem; color: #555; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+  .field-group { display: flex; flex-direction: column; }
+  .field-group.grow { flex: 1; min-width: 0; }
+
+  .del-btn-card {
+    position: absolute; top: 10px; right: 10px; background: none; border: none;
+    color: #555; font-size: 1rem; cursor: pointer; padding: 2px 6px; border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+  }
+  .del-btn-card:hover { color: #e55; background: #2a1a1a; }
+
+  .btn {
+    padding: 8px 16px; border: 1px solid #2a2a2a; border-radius: 8px;
+    background: #0f0f0f; color: #ccc; cursor: pointer; font-size: 0.85rem; transition: background 0.15s;
+  }
+  .btn:hover { background: #2a2a2a; }
+  .btn.primary { background: #fff; color: #000; border-color: #fff; }
+  .btn.primary:hover { background: #ddd; }
+
+  .settings-footer { display: flex; justify-content: space-between; margin-top: 20px; }
+
+  #gear-btn {
+    position: fixed; top: 16px; right: 20px; background: none; border: none;
+    color: #444; font-size: 1.3rem; cursor: pointer; transition: color 0.2s; z-index: 50;
+  }
+  #gear-btn:hover { color: #aaa; }
+
+  #export-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 200; align-items: center; justify-content: center;
+  }
+  #export-overlay.open { display: flex; }
+
+  #export-panel {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 16px;
+    padding: 28px 32px; width: 500px; max-width: 92vw; max-height: 80vh; overflow-y: auto;
+  }
+  #export-panel h2 { font-size: 1.2rem; font-weight: 500; margin-bottom: 6px; color: #fff; }
+  #export-panel .subtitle { font-size: 0.8rem; color: #666; margin-bottom: 16px; }
+
+  .export-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: #141414; border: 1px solid #2a2a2a; border-radius: 8px;
+    margin-bottom: 6px; cursor: pointer; transition: border-color 0.15s;
+  }
+  .export-item:hover { border-color: #444; }
+  .export-item.selected { border-color: #2a2a2a; }
+
+  .export-item input[type="checkbox"] { accent-color: #fff; width: 16px; height: 16px; cursor: pointer; }
+  .export-item .ei-key {
+    background: #2a2a2a; padding: 2px 8px; border-radius: 4px;
+    font-family: monospace; color: #bbb; font-size: 0.85rem; min-width: 32px; text-align: center;
+  }
+  .export-item .ei-label { color: #ccc; font-size: 0.85rem; }
+  .export-item .ei-type { margin-left: auto; color: #555; font-size: 0.75rem; text-transform: uppercase; }
+
+  .export-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+  .select-actions { display: flex; gap: 8px; }
+  .select-actions button {
+    background: none; border: none; color: #888; font-size: 0.8rem;
+    cursor: pointer; text-decoration: underline; padding: 0;
+  }
+  .select-actions button:hover { color: #ccc; }
+
+  #import-file { display: none; }
+</style>
+</head>
+<body>
+
+<div id="clock"></div>
+<div id="date"></div>
+
+<div id="input-area">
+  <span id="mode-badge"></span>
+  <input type="text" id="search-input" placeholder="Type a shortcut or search…" autofocus autocomplete="off" spellcheck="false">
+</div>
+<div id="status">Press a shortcut key to begin • Type Ctrl + L to snap to Edge Search</div>
+
+<div id="shortcut-list"></div>
+<button id="gear-btn" title="Settings">⚙</button>
+
+<div id="settings-overlay">
+  <div id="settings-panel">
+    <h2>Edit Shortcuts</h2>
+    <div id="settings-rows"></div>
+    <div class="settings-footer">
+      <button class="btn" id="add-shortcut-btn">+ Add shortcut</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="import-btn">⬇ Import</button>
+        <button class="btn" id="export-btn">⬆ Export</button>
+        <button class="btn" id="cancel-btn">Cancel</button>
+        <button class="btn primary" id="save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="export-overlay">
+  <div id="export-panel">
+    <h2>Export Shortcuts</h2>
+    <div class="subtitle">Select which shortcuts to include in the export file.</div>
+    <div id="export-list"></div>
+    <div class="export-footer">
+      <div class="select-actions">
+        <button id="select-all-btn">Select all</button>
+        <button id="select-none-btn">Select none</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="export-cancel-btn">Cancel</button>
+        <button class="btn primary" id="export-download-btn">Download JSON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="import-file" accept=".json,application/json">
+<script src="script.js"></script>
+<script src="focus.js"></script>
+</body>
+</html>
